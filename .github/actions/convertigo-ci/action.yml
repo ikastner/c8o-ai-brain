@@ -1,0 +1,221 @@
+# Composite Action — audit Convertigo (SEC001/SEC002), build Gradle, release notes.
+# Utilisation : le workflow doit au minimum faire `actions/checkout` avant cette action.
+name: Convertigo CI — Audit, build & release notes
+description: >
+  Installe le harness cli-anything-convertigo depuis ce dépôt, exécute `project audit` (JSON),
+  `project test` (Sequence-Test-Runner), lance Gradle (`load` par défaut), puis génère des release notes
+  (synthèse audit + commits conventionnels).
+
+inputs:
+  convertigo-project:
+    description: Chemin vers la racine du projet (fichier c8oProject.yaml), relatif au workspace ou absolu.
+    required: false
+    default: '.'
+  brain-root:
+    description: >
+      Racine du dépôt c8o-ai-brain (dossier contenant harness/). Vide = déduit de l’emplacement de cette action.
+    required: false
+    default: ''
+  python-version:
+    description: Version Python pour installer le harness.
+    required: false
+    default: '3.12'
+  gradle-tasks:
+    description: Tâches Gradle passées au plugin Convertigo (espaces = plusieurs arguments après `--`).
+    required: false
+    default: load
+  convertigo-gradlew:
+    description: Chemin optionnel vers un gradlew externe (variable CONVERTIGO_GRADLEW).
+    required: false
+    default: ''
+  fail-on-audit-critical:
+    description: Échouer le job si l’audit remonte au moins un finding critical (SEC001).
+    required: false
+    default: 'true'
+  fail-on-audit-warning:
+    description: Échouer le job si l’audit remonte au moins un warning (SEC002).
+    required: false
+    default: 'false'
+  generate-release-notes:
+    description: Générer RELEASE_NOTES.md (audit + git log).
+    required: false
+    default: 'true'
+  release-notes-filename:
+    description: Nom du fichier de release notes (sous le répertoire d’artefacts CI).
+    required: false
+    default: RELEASE_NOTES.md
+  compare-base:
+    description: >
+      Réf Git pour le bas de la plage (tag ou SHA). Vide = dernier tag annoté, sinon HEAD~1.
+    required: false
+    default: ''
+  upload-artifacts:
+    description: Téléverser audit.json et les release notes en tant qu’artefacts GitHub.
+    required: false
+    default: 'true'
+  artifact-name:
+    description: Nom de l’artefact GitHub (audit + release notes).
+    required: false
+    default: convertigo-ci-report
+  skip-gradle:
+    description: Ne pas exécuter Gradle (audit et release notes uniquement).
+    required: false
+    default: 'false'
+  run-sequence-tests:
+    description: >
+      validate = `project test` (schéma + mocks sans moteur) ; execute = `--execute` (HTTP) ;
+      skip = ne pas lancer les tests de séquences.
+    required: false
+    default: validate
+
+outputs:
+  brain-root:
+    description: Racine c8o-ai-brain résolue.
+    value: ${{ steps.paths.outputs.brain_root }}
+  project-root:
+    description: Racine du projet Convertigo résolue (absolu).
+    value: ${{ steps.paths.outputs.project_root }}
+  audit-json-path:
+    description: Chemin du fichier audit.json produit.
+    value: ${{ steps.paths.outputs.audit_json }}
+  release-notes-path:
+    description: Chemin du fichier de release notes (si génération activée).
+    value: ${{ steps.paths.outputs.release_notes }}
+
+runs:
+  using: composite
+  steps:
+    - name: Résoudre chemins & installer le harness
+      id: paths
+      shell: bash
+      run: |
+        set -euo pipefail
+        ACTION_DIR="${GITHUB_ACTION_PATH:?}"
+        if [ -z "${{ inputs.brain-root }}" ]; then
+          BRAIN="$(cd "$ACTION_DIR/../../.." && pwd)"
+        else
+          BR="${{ inputs.brain-root }}"
+          if [[ "$BR" != /* ]]; then BR="$GITHUB_WORKSPACE/$BR"; fi
+          BRAIN="$(cd "$BR" && pwd)"
+        fi
+        HARNESS="$BRAIN/harness"
+        if [ ! -f "$HARNESS/setup.py" ]; then
+          echo "::error::harness introuvable : $HARNESS (brain-root correct ?)"
+          exit 1
+        fi
+        PROJ="${{ inputs.convertigo-project }}"
+        if [[ "$PROJ" != /* ]]; then PROJ="$GITHUB_WORKSPACE/$PROJ"; fi
+        PROJ="$(cd "$PROJ" && pwd)"
+        OUT="$RUNNER_TEMP/convertigo-ci"
+        mkdir -p "$OUT"
+        echo "brain_root=$BRAIN" >> "$GITHUB_OUTPUT"
+        echo "project_root=$PROJ" >> "$GITHUB_OUTPUT"
+        echo "audit_json=$OUT/audit.json" >> "$GITHUB_OUTPUT"
+        echo "release_notes=$OUT/${{ inputs.release-notes-filename }}" >> "$GITHUB_OUTPUT"
+        echo "BRAIN_ROOT=$BRAIN" >> "$GITHUB_ENV"
+        echo "CONVERTIGO_PROJECT=$PROJ" >> "$GITHUB_ENV"
+        echo "C8O_AI_BRAIN=$BRAIN" >> "$GITHUB_ENV"
+        echo "C8O_CI_OUT=$OUT" >> "$GITHUB_ENV"
+        GW="${{ inputs.convertigo-gradlew }}"
+        if [ -n "$GW" ]; then
+          if [[ "$GW" != /* ]]; then GW="$GITHUB_WORKSPACE/$GW"; fi
+          echo "CONVERTIGO_GRADLEW=$GW" >> "$GITHUB_ENV"
+        fi
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: pip install cli-anything-convertigo
+      shell: bash
+      run: |
+        set -euo pipefail
+        pip install -e "${BRAIN_ROOT}/harness"
+
+    - name: Audit projet (JSON)
+      id: audit
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 << 'PY'
+        import json, os, sys
+        from pathlib import Path
+
+        from cli_anything.convertigo.core import audit as audit_mod
+
+        root = Path(os.environ["CONVERTIGO_PROJECT"]).resolve()
+        out = Path(os.environ["C8O_CI_OUT"]) / "audit.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        ar = audit_mod.audit_project(root)
+        out.write_text(json.dumps(ar, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"Écrit {out}")
+        summ = ar.get("summary") or {}
+        crit = int(summ.get("critical") or 0)
+        warn = int(summ.get("warning") or 0)
+        fail_crit = os.environ.get("FAIL_ON_AUDIT_CRITICAL", "true").lower() in ("1", "true", "yes")
+        fail_warn = os.environ.get("FAIL_ON_AUDIT_WARNING", "false").lower() in ("1", "true", "yes")
+        if fail_crit and crit > 0:
+            print(f"::error::Audit : {crit} finding(s) critical (SEC001).")
+            sys.exit(1)
+        if fail_warn and warn > 0:
+            print(f"::error::Audit : {warn} warning(s) (SEC002).")
+            sys.exit(1)
+        PY
+      env:
+        FAIL_ON_AUDIT_CRITICAL: ${{ inputs.fail-on-audit-critical }}
+        FAIL_ON_AUDIT_WARNING: ${{ inputs.fail-on-audit-warning }}
+
+    - name: Tests de séquences (project test)
+      if: inputs.run-sequence-tests != 'skip'
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "${{ inputs.run-sequence-tests }}" in
+          execute)
+            cli-anything-convertigo project test --execute
+            ;;
+          validate)
+            cli-anything-convertigo project test
+            ;;
+          *)
+            echo "::error::run-sequence-tests invalide (validate|execute|skip)"
+            exit 1
+            ;;
+        esac
+
+    - name: Gradle (plugin Convertigo)
+      if: inputs.skip-gradle != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        read -r -a TASKS <<< "${{ inputs.gradle-tasks }}"
+        cli-anything-convertigo engine run -- "${TASKS[@]}"
+
+    - name: Release notes
+      if: inputs.generate-release-notes == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        BASE="${{ inputs.compare-base }}"
+        if [ -z "$BASE" ]; then
+          BASE=$(git -C "$GITHUB_WORKSPACE" describe --tags --abbrev=0 2>/dev/null || true)
+        fi
+        if [ -z "$BASE" ]; then
+          BASE="HEAD~1"
+        fi
+        python3 "$GITHUB_ACTION_PATH/scripts/generate_release_notes.py" \
+          --repo-root "$GITHUB_WORKSPACE" \
+          --base "$BASE" \
+          --head HEAD \
+          --audit-json "${C8O_CI_OUT}/audit.json" \
+          --output "${C8O_CI_OUT}/${{ inputs.release-notes-filename }}"
+
+    - name: Upload artifacts (audit + release notes)
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ env.C8O_CI_OUT }}/audit.json
+          ${{ env.C8O_CI_OUT }}/${{ inputs.release-notes-filename }}
+        if-no-files-found: warn

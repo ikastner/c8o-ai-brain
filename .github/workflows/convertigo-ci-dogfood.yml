@@ -1,0 +1,21 @@
+# Exemple / dogfood : ne s’exécute pas tant qu’un projet Convertigo n’est pas présent dans le workspace.
+# Dupliquer ce fichier dans un dépôt de projet réel ou définir convertigo-project vers un sous-chemin valide.
+name: Convertigo CI (template)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  convertigo:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Audit & build
+        uses: ./.github/actions/convertigo-ci
+        with:
+          convertigo-project: .
+          fail-on-audit-warning: 'false'

@@ -1,0 +1,40 @@
+# Schéma de référence — fichiers de test de séquences Convertigo (Sequence-Test-Runner)
+# Emplacement : _c8oProject/tests/<nom>.test.yaml
+# Convention d’extension : *.test.yaml
+
+# --- Champs obligatoires ---
+
+# Nom requestable de la séquence (tel qu’exposé par le moteur / URL sequences/<nom>).
+sequence: my_sequence_name
+
+# Variables de transaction d’entrée (dict clé → valeur scalaire ou structure JSON-sérialisable).
+input:
+  param1: valeur
+  query: "recherche"
+
+# Sous-ensemble attendu dans l’objet JSON retourné (comparaison profonde : clés présentes
+# dans expected doivent matcher ; champs supplémentaires dans la réponse sont ignorés).
+expected:
+  status: ok
+  items:
+    - id: 1
+
+# --- Optionnel ---
+
+# Assertions logiques (expressions évaluées avec la variable « result » = JSON parsé).
+# Confiance : uniquement pour des fichiers de test contrôlés (dépôt privé).
+assertions:
+  - "len(result.get('sqlHits', [])) >= 0"
+  - "result.get('status') == 'ok'"
+
+# Métadonnées d’exécution (hors comparaison métier)
+meta:
+  # Description libre pour les rapports
+  description: "Smoke test liste clients"
+  # Surcharge du nom de projet Convertigo (sinon déduit de c8oProject.yaml)
+  project_name: null
+  # Base URL du serveur (sinon CONVERTIGO_TEST_BASE_URL ou défaut local)
+  base_url: null
+  # Réponse JSON mock (chemin relatif au fichier .test.yaml ou au projet) — utilisé si
+  # l’exécution HTTP est désactivée (CI sans moteur) pour valider expected + assertions.
+  mock_response_file: null

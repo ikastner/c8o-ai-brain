@@ -1,0 +1,13 @@
+# Environnement local
+.env.c8o-brain.generated
+.DS_Store
+*.log
+harness/_*.txt
+harness/pytest*.log
+
+# Python (harness)
+harness/.venv/
+harness/**/__pycache__/
+harness/**/*.pyc
+harness/**/*.egg-info/
+harness/.pytest_cache/

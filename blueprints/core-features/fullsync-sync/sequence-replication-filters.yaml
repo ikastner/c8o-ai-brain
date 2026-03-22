@@ -1,0 +1,20 @@
+# Blueprint — FullSync avec filtres de réplication (adapter noms de projet / sources)
+accessibility: Private
+comment: |
+  Réplication contrôlée : filtre « métier » pour limiter les documents synchronisés.
+↓InitReplication [steps.TransactionStep-fs-001]:
+  transactionTimeout: 300
+  ↓DefineFilter [steps.SimpleStep-fs-002]:
+    expression: |
+      '/* TODO: définir filter = fonction(doc) { ... } ou chaîne sélecteur Couch */
+       var filter = "type:app_data";'
+  ↓PullFiltered [steps.FullSyncPullStep-fs-003]:
+    comment: Remplacer YOUR_FULLSYNC_SOURCE + paramètres de filtre réels
+    datasourceName: YOUR_FULLSYNC_SOURCE
+    replicationFilter: "{filter}"
+  ↓PushPending [steps.FullSyncPushStep-fs-004]:
+    datasourceName: YOUR_FULLSYNC_SOURCE
+    comment: Pousser les mutations locales (queue) — selon config moteur
+↓VerifyCheckpoint [steps.SimpleStep-fs-005]:
+  expression: |
+    '/* TODO: persister last_seq / checkpoint pour reprise */'

@@ -1,0 +1,31 @@
+# Blueprint NGX 8.4 — fragment ion-list + itération (à placer sous une page / ApplicationComponent)
+# Remplacer YOUR_APP par le QName réel (ex. MonProjet.MobileApplication.Application).
+
+segment: list-crud-sample
+title: Liste FullSync (blueprint)
+↓ListContainer [ngx.components.UIStack-0000000000001]:
+  comment: Conteneur vertical pour ion-list
+  ↓IonList [ngx.components.UIElement-0000000000002]:
+    ionTag: ion-list
+    ↓IterateRows [ngx.components.UIDynamicIterate-0000000000003]:
+      comment: Itérer sur la collection exposée par la page (ex. script:this.rows)
+      iterator: rows
+      ↓IonItem [ngx.components.UIElement-0000000000004]:
+        ionTag: ion-item
+        ↓Label [ngx.components.UIText-0000000000005]:
+          textValue:
+            - xmlizable:
+              - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+              - MobileSmartSourceType: script:iterator.label
+        ↓BtnEdit [ngx.components.UIControlEvent-0000000000006]:
+          eventName: Click
+          ↓CallUpsert [ngx.components.UICustomAction-0000000000007]:
+            ↓CallSeq [ngx.components.CallSequenceAction-0000000000008]:
+              comment: Adapter le requestable (QName complet)
+              requestable: YOUR_APP.lib_sequences.UpsertFromList
+              ↓Payload [ngx.components.UIControlVariable-0000000000009]:
+                varName: body
+                varValue:
+                  - xmlizable:
+                    - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+                    - MobileSmartSourceType: script:iterator.doc

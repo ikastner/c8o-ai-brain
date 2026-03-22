@@ -1,0 +1,33 @@
+# Blueprint — Global Search multi-sources (SQL + REST)
+# Adapter : noms de connecteurs, requestable, variables transaction, moteur 8.4.x.
+
+accessibility: Private
+comment: |
+  Entrée : query (string). Sortie : document JSON { sqlHits[], restHits[], merged[] }.
+  Les deux appels sont enchaînés dans une transaction ; pour du vrai parallèle, remplacer
+  par le step « parallel » supporté par ton build moteur si disponible.
+↓Transaction [steps.TransactionStep-gs-001]:
+  transactionTimeout: 180
+  comment: Enveloppe SQL + REST (commit commun en fin de transaction)
+  ↓SqlSearch [steps.SQLConnector-gs-002]:
+    comment: Requête paramétrée — remplacer YOUR_SQL_CONNECTOR et la requête
+    connectorName: YOUR_SQL_CONNECTOR
+    query: |
+      SELECT id, title, snippet FROM items WHERE title LIKE :query OR body LIKE :query LIMIT 50
+    queryParameters:
+      query: "{query}"
+  ↓RestSearch [steps.HttpConnector-gs-003]:
+    comment: Appel REST (GET) — remplacer YOUR_REST_CONNECTOR, URL, query param
+    connectorName: YOUR_REST_CONNECTOR
+    httpVerb: GET
+    httpUri: =https://api.example.com/search
+    ↓QueryParam [steps.HttpParameter-gs-004]:
+      name: q
+      value: "{query}"
+  ↓MergeJson [steps.SimpleStep-gs-005]:
+    comment: Fusionner les flux en un seul JSON pour le front (adapter au JS projet)
+    expression: |
+      'var out = { sqlHits: [], restHits: [], merged: [] };
+       /* TODO: lire les sorties des steps précédents (transaction context) et fusionner */
+       out.merged = (out.sqlHits || []).concat(out.restHits || []);
+       out;'

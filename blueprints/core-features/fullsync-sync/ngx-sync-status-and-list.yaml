@@ -1,0 +1,42 @@
+# Blueprint NGX — statut sync + IonList sur données locales (PouchDB / FullSync local)
+# Remplacer YOUR_APP par le QName réel ; brancher pouch sur la config Studio (adapter).
+
+segment: offline-data
+title: Données offline-first
+↓PageState [ngx.components.UICompVariable-ff-001]:
+  comment: État réseau + lignes locales
+  ↓Online [ngx.components.UICompVariable-ff-002]:
+    varName: isOnline
+    varValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:typeof navigator !== 'undefined' && navigator.onLine
+  ↓LocalRows [ngx.components.UICompVariable-ff-003]:
+    varName: pouchRows
+    varValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:[]
+↓StatusBar [ngx.components.UIStack-ff-010]:
+  ↓Badge [ngx.components.UIElement-ff-011]:
+    ionTag: ion-badge
+    comment: Couleur conditionnelle via directive NgIf / NgClass sur isOnline (à brancher en TS)
+  ↓StatusText [ngx.components.UIText-ff-012]:
+    textValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:this.isOnline ? 'En ligne' : 'Hors ligne'
+↓ListBlock [ngx.components.UIStack-ff-020]:
+  ↓IonList [ngx.components.UIElement-ff-021]:
+    ionTag: ion-list
+    ↓Iterate [ngx.components.UIDynamicIterate-ff-022]:
+      iterator: pouchRows
+      ↓Item [ngx.components.UIElement-ff-023]:
+        ionTag: ion-item
+        ↓Title [ngx.components.UIText-ff-024]:
+          textValue:
+            - xmlizable:
+              - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+              - MobileSmartSourceType: script:iterator.label
+# Dans le .ts : injecter PouchDB / service FullSync, écouter changes, mettre à jour pouchRows
+# Écouter window online/offline pour isOnline

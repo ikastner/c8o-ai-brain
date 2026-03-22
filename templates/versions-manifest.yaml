@@ -1,0 +1,15 @@
+# Références de templates NGX Mobile Builder (dépôt officiel c8oprj-mobilebuilder-tpl).
+# Le harness et les projets doivent aligner ↑convertigo, plugin Gradle et ce nom de template.
+#
+# Utilisation : scripts/setup.sh ou l’IA lit ce fichier pour proposer la bonne branche
+# selon la ligne ↑convertigo du projet cible.
+
+convertigo_8_3:
+  mobilebuilder_tpl: mobilebuilder_tpl_8_3_0_ngx
+  zip_url: https://github.com/convertigo/c8oprj-mobilebuilder-tpl/archive/mobilebuilder_tpl_8_3_0_ngx.zip
+  notes: "Ligne 8.3.x du moteur ; ne pas mélanger avec des libs / projets buildés uniquement en 8.4 sans migration."
+
+convertigo_8_4:
+  mobilebuilder_tpl: mobilebuilder_tpl_8_4_0_ngx
+  zip_url: https://github.com/convertigo/c8oprj-mobilebuilder-tpl/archive/mobilebuilder_tpl_8_4_0_ngx.zip
+  notes: "Référence actuelle pour nouveaux projets NGX ; vérifier cohérence avec c8oprj-c8o-mcp et libs étendues."

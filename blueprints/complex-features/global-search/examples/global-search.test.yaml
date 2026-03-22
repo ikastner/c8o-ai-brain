@@ -1,0 +1,19 @@
+# Exemple Sequence-Test-Runner — copier ce fichier (et le dossier fixtures/) vers :
+#   <projet>/_c8oProject/tests/global-search.test.yaml
+#   <projet>/_c8oProject/tests/fixtures/global-search-mock-response.json
+# Adapter « sequence » au nom requestable réel une fois la séquence importée dans Studio.
+# meta.project_name : si le nom du projet dans c8oProject.yaml diffère.
+
+sequence: global_search
+input:
+  query: "demo"
+expected:
+  sqlHits: []
+  restHits: []
+  merged: []
+  status: ok
+assertions:
+  - "len(result.get('merged', [])) == 0"
+meta:
+  description: "Smoke test blueprint global-search (réponse mock)"
+  mock_response_file: fixtures/global-search-mock-response.json

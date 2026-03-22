@@ -1,0 +1,63 @@
+segment: global-search
+title: Recherche globale
+↓PageVars [ngx.components.UICompVariable-gsv-001]:
+  comment: État chargement + résultats + requête utilisateur
+  ↓Loading [ngx.components.UICompVariable-gsv-002]:
+    varName: loading
+    varValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:false
+  ↓QueryText [ngx.components.UICompVariable-gsv-003]:
+    varName: searchText
+    varValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:""
+  ↓Results [ngx.components.UICompVariable-gsv-004]:
+    varName: mergedResults
+    varValue:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+        - MobileSmartSourceType: script:[]
+  ↓DebounceHint [ngx.components.UIStyle-gsv-005]:
+    comment: Documenter debounce côté TS — ne pas spammer CallSequenceAction
+    styleContent:
+      - xmlizable:
+        - ↑classname: com.twinsoft.convertigo.beans.common.FormatedContent
+        - com.twinsoft.convertigo.beans.common.FormatedContent:
+          →: |
+            '/* debounceMs=350 : dans le .ts généré, ionSearchbar ionInput -> debounceTime(350) avant CallSequenceAction */'
+↓Toolbar [ngx.components.UIStack-gsv-010]:
+  ↓SearchBar [ngx.components.UIElement-gsv-011]:
+    ionTag: ion-searchbar
+    comment: debounced search — lier (ionInput) au script page avec debounce
+  ↓Skeleton [ngx.components.UIControlDirective-gsv-012]:
+    directiveName: NgIf
+    directiveExpression: script:this.loading
+    ↓SkelList [ngx.components.UIElement-gsv-013]:
+      ionTag: ion-list
+      ↓Skel1 [ngx.components.UIElement-gsv-014]:
+        ionTag: ion-skeleton-text
+      ↓Skel2 [ngx.components.UIElement-gsv-015]:
+        ionTag: ion-skeleton-text
+  ↓ResultsBlock [ngx.components.UIControlDirective-gsv-020]:
+    directiveName: NgIf
+    directiveExpression: script:!this.loading
+    ↓IonList [ngx.components.UIElement-gsv-021]:
+      ionTag: ion-list
+      ↓Iterate [ngx.components.UIDynamicIterate-gsv-022]:
+        iterator: mergedResults
+        ↓Item [ngx.components.UIElement-gsv-023]:
+          ionTag: ion-item
+          ↓Title [ngx.components.UIText-gsv-024]:
+            comment: Highlight — utiliser pipe ou binding HTML contrôlé (sécurité XSS)
+            textValue:
+              - xmlizable:
+                - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+                - MobileSmartSourceType: script:iterator.title
+          ↓Meta [ngx.components.UIText-gsv-025]:
+            textValue:
+              - xmlizable:
+                - ↑classname: com.twinsoft.convertigo.beans.ngx.components.MobileSmartSourceType
+                - MobileSmartSourceType: script:iterator.sourceTag

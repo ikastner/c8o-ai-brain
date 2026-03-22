@@ -1,0 +1,31 @@
+# Blueprint — séquence FullSync + hooks CRUD (à adapter : noms de projet, variables, source CouchDB/SQL selon ton infra)
+# Cible indicative : moteur 8.4.x, template NGX aligné.
+
+accessibility: Private
+comment: |
+  Generic CRUD + FullSync — remplacer YOUR_PROJECT, YOUR_SOURCE, les handlers JS.
+↓InitSource [steps.SimpleStep-0000000000001]:
+  comment: Initialiser la source FullSync (ex. base locale / réplication)
+  expression: |
+    '/* TODO: lier à FullSyncSource / TransactionVariable selon ton modèle */
+     var log = "Init FullSync blueprint";'
+↓PullReplication [steps.TransactionStep-0000000000002]:
+  comment: Optionnel — lancer une réplication avant lecture
+  transactionTimeout: 120
+  ↓Pull [steps.FullSyncPullStep-0000000000003]:
+    comment: Adapter le nom de source FullSync dans Studio
+    datasourceName: YOUR_FULLSYNC_DATASOURCE
+↓ListDocuments [steps.SequenceStep-0000000000004]:
+  comment: Chaîne lecture liste (ex. vue / filtre)
+  ↓GetRows [steps.SimpleStep-0000000000005]:
+    expression: |
+      '/* TODO: remplir un document JSON pour le front (liste) */
+       var rows = [];'
+↓UpsertDocument [steps.SequenceStep-0000000000006]:
+  comment: Branche création / mise à jour — appelée depuis le front (requestable dédié)
+  ↓Validate [steps.SimpleStep-0000000000007]:
+    expression: |
+      '/* TODO: valider le payload entrant (UIControlVariable) */'
+  ↓Persist [steps.SimpleStep-0000000000008]:
+    expression: |
+      '/* TODO: persister via FullSync / connecteur */'
