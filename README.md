@@ -26,6 +26,51 @@
 
 ---
 
+## 📂 Contenu du dépôt
+
+```
+c8o-ai-brain/
+├── harness/                              → CLI Python (cli-anything-convertigo)
+│   └── cli_anything/convertigo/          → Modules core : audit, tests, indexer, engine, memory…
+│       └── tests/                        → Tests unitaires pytest
+│
+├── knowledge/                      → Base de connaissances Convertigo
+│   ├── learning/reasoning-loop.md  → Boucle OODA (méthode de raisonnement)
+│   ├── memory/LESSONS.md           → Mémoire vivante (leçons apprises)
+│   └── playbooks/                  → Guides : design, debug, optimisation
+│
+├── blueprints/                     → Modèles YAML/NGX prêts à adapter
+│   ├── core-features/              → CRUD, FullSync, listes Ionic
+│   └── complex-features/           → Recherche globale, debounce…
+│
+├── templates/                      → Fichiers de configuration & référence
+│   ├── .cursorrules                → Prompt système pour Cursor / Claude
+│   ├── GLOBAL_SKILLS.md            → Guide de compétences pour agents IA
+│   ├── versions-manifest.yaml      → Correspondance versions Convertigo / NGX (8.3 / 8.4)
+│   └── test-schema.yaml            → Schéma YAML pour les tests de séquences
+│
+├── scripts/                        → Scripts d'installation et d'automatisation
+│   ├── setup.sh                    → Bootstrap de l'environnement
+│   ├── append-lesson.sh            → Ajout d'une leçon dans LESSONS.md
+│   └── sync-mcp-from.sh            → Synchronisation référence MCP
+│
+├── mcp/                            → Référence MCP (optionnel)
+├── .github/actions/convertigo-ci/  → Action GitHub composite (CI/CD)
+├── README.md                       → Ce fichier
+└── SYSTEM.md                       → Guide architecture système expert
+```
+
+| Dossier / Fichier | Ce que c'est |
+|---|---|
+| **`harness/`** | Le seul package Python à installer — donne la commande `cli-anything-convertigo` |
+| **`knowledge/`** | Méthode OODA, mémoire des erreurs passées, guides de débogage et d'optimisation |
+| **`blueprints/`** | Recettes YAML/NGX copiables directement dans un projet Convertigo |
+| **`templates/`** | Configs pour aligner l'IA (Cursor/Claude) et références de version |
+| **`scripts/`** | Automatisation : bootstrap, ajout de leçons, sync MCP |
+| **`.github/`** | CI/CD prêt à l'emploi via GitHub Actions |
+
+---
+
 ## 📰 Nouveautés
 
 <details open>
